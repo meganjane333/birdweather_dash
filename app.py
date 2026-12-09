@@ -186,13 +186,16 @@ st.markdown(
             margin-top: 0.5rem;
             }
 
-            .st-key-next_button_alignment [data-testid="stVerticalBlock"] {
-            align-items: flex-end;
+            .st-key-events_pagination [data-testid="stHorizontalBlock"] {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
             }
 
-            .st-key-next_button_alignment [data-testid="stButton"] {
-            display: flex;
-            justify-content: flex-end;
+            .st-key-events_pagination [data-testid="stHorizontalBlock"] > :last-child {
+            width: max-content !important;
+            min-width: 0 !important;
+            justify-self: end;
             }
 
             .st-key-events_pagination .stButton button {
