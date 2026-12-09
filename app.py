@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
+from math import ceil
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -15,6 +16,7 @@ MIN_CONFIDENCE = 0.50
 MIN_PROBABILITY = 0.50
 LOCAL_TZ = ZoneInfo("Europe/London")
 REPEAT_WINDOW_MINUTES = 5
+EVENTS_PER_PAGE = 10
 
 
 QUERY = """
@@ -22,6 +24,7 @@ query LiveDetections(
   $stationIds: [ID!],
   $period: InputDuration,
   $first: Int,
+  $after: String,
   $confidenceGte: Float,
   $probabilityGte: Float
 ) {
@@ -29,12 +32,17 @@ query LiveDetections(
     stationIds: $stationIds,
     period: $period,
     first: $first,
+    after: $after,
     confidenceGte: $confidenceGte,
     probabilityGte: $probabilityGte,
     classifications: ["avian"]
   ) {
     totalCount
     speciesCount
+    pageInfo {
+        hasNextPage
+        endCursor
+    }
     edges {
       node {
         id
@@ -94,7 +102,7 @@ st.markdown(
 
         [data-testid="stCaptionContainer"] p {font-size: 1rem !important;}
 
-        .table-scroll {  max-height: 420px;  overflow-y: auto;  border: 1px solid #c8ceca;  border-radius: 0.5rem;}
+        .table-scroll {  border: 1px solid #c8ceca;  border-radius: 0.5rem;}
 
         .event-table {  width: 100%;  border-collapse: collapse;  font-size: 18px;}
 
@@ -125,8 +133,8 @@ st.markdown(
             }
 
             .bird-card-text {
-  line-height: 1.1;
-}
+                line-height: 1.1;
+                }
 
             .bird-card-name {
             color: #1f2933;
@@ -170,6 +178,46 @@ st.markdown(
             white-space: nowrap;
             }
 
+            .pagination-status {
+            text-align: center;
+            }
+
+            .st-key-events_pagination {
+            margin-top: 0.5rem;
+            }
+
+            .st-key-next_button_alignment .stButton {
+            display: flex;
+            justify-content: flex-end;
+            }
+
+            .st-key-events_pagination .stButton button {
+            background-color: #012169;
+            border-color: #012169;
+            color: #ffffff;
+            }
+
+            .st-key-events_pagination .stButton button:hover:not(:disabled) {
+            background-color: #193a80;
+            border-color: #193a80;
+            color: #ffffff;
+            }
+
+            .st-key-events_pagination .stButton button:disabled {
+            opacity: 0.45;
+            }
+
+            .st-key-events_pagination .stButton button:focus,
+            .st-key-events_pagination .stButton button:active {
+            color: #ffffff;
+            border-color: #012169;
+            }
+
+            .st-key-events_pagination .stButton button:focus-visible {
+            outline: 2px solid #012169;
+            outline-offset: 3px;
+            }
+
         footer {visibility: hidden;}
     </style>
     """,
@@ -177,11 +225,12 @@ st.markdown(
 )
 
 
-def request_detections(period: dict, limit: int = 100) -> dict:
+def request_detections(period: dict, limit: int = 100, after: str | None = None) -> dict:
     variables = {
         "stationIds": STATION_IDS,
         "period": period,
         "first": limit,
+        "after": after,
         "confidenceGte": MIN_CONFIDENCE,
         "probabilityGte": MIN_PROBABILITY,
     }
@@ -255,20 +304,60 @@ def collapse_repeat_detections(
         .reset_index(drop=True)
     )
 
+#@st.cache_data(ttl=20, show_spinner=False)
+#def get_today_data() -> tuple[dict, pd.DataFrame]:
+#    today = datetime.now(LOCAL_TZ).date()
+#    tomorrow = today + timedelta(days=1)
+#
+#    result = request_detections(
+#        {
+#            "from": today.isoformat(),
+#            "to": tomorrow.isoformat()
+#        },
+#        limit=500
+#        )
+#    return result, flatten_detections(result)
+
 @st.cache_data(ttl=20, show_spinner=False)
-def get_today_data() -> tuple[dict, pd.DataFrame]:
-    today = datetime.now(LOCAL_TZ).date()
-    tomorrow = today + timedelta(days=1)
+def get_today_data(today: date) -> tuple[dict, pd.DataFrame, datetime]:
+    checked_at = datetime.now(LOCAL_TZ)
+    midnight = datetime.combine(today, datetime.min.time(), tzinfo=LOCAL_TZ)
+    elapsed = checked_at.astimezone(timezone.utc) - midnight.astimezone(timezone.utc)
+    # BirdWeather uses a rolling window in whole hours. Allow overlap and
+    # filter the combined results to the exact local day after fetching.
+    period = {"count": ceil(elapsed.total_seconds() / 3600) + 1, "unit": "hour"}
 
-    result = request_detections(
-        {
-            "from": today.isoformat(),
-            "to": tomorrow.isoformat()
-        },
-        limit=500
-        )
-    return result, flatten_detections(result)
+    edges = []
+    after = None
+    seen_cursors = set()
+    while True:
+        result = request_detections(period, limit=500, after=after)
+        edges.extend(result["edges"])
 
+        page_info = result["pageInfo"]
+        if not page_info["hasNextPage"]:
+            break
+
+        after = page_info["endCursor"]
+        if not after or after in seen_cursors:
+            raise RuntimeError("BirdWeather returned an invalid pagination cursor.")
+        seen_cursors.add(after)
+
+    frame = flatten_detections({"edges": edges})
+    if frame.empty:
+        return {"totalCount": 0, "speciesCount": 0}, frame, checked_at
+
+    timestamps = frame["timestamp"]
+    frame = (
+        frame.loc[timestamps.between(midnight, checked_at)]
+        .drop_duplicates(subset="record_id")
+        .reset_index(drop=True)
+    )
+    summary = {
+        "totalCount": len(frame),
+        "speciesCount": frame[["common_name", "scientific_name"]].drop_duplicates().shape[0],
+    }
+    return summary, frame, checked_at
 
 @st.cache_data(ttl=300, show_spinner=False)
 def get_archive_preview() -> tuple[dict, pd.DataFrame]:
@@ -340,9 +429,10 @@ def display_bird_card(bird, rank):
 
 def render_dashboard() -> None:
     checked_at = datetime.now(LOCAL_TZ)
-    active_date = f"{checked_at.day} {checked_at:%b %Y}"
+    today = checked_at.date()
+    active_date = f"{today.day} {today:%b %Y}"
     try:
-        summary, raw_detections = get_today_data()
+        summary, raw_detections, checked_at = get_today_data(today)
         detections = collapse_repeat_detections(raw_detections)
     except Exception as error:
         st.error(
@@ -565,20 +655,67 @@ def render_dashboard() -> None:
         else "Archive preview"
     )
 
-    table_data = recent_table(detections)
+    table_events = detections
+    if not showing_archive:
+        page_key = "today_events_page"
+        if st.session_state.get("today_events_date") != today:
+            st.session_state["today_events_date"] = today
+            st.session_state[page_key] = 0
 
+        total = len(detections)
+        last_page = (total - 1) // EVENTS_PER_PAGE
+        page = min(st.session_state[page_key], last_page)
+        st.session_state[page_key] = page
+        start = page * EVENTS_PER_PAGE
+        stop = min(start + EVENTS_PER_PAGE, total)
+        table_events = detections.iloc[start:stop]
+
+        table_data = recent_table(table_events)
     table_html = table_data.to_html(
         index=False,
         classes="event-table",
         border=0,
-        escape=True
+        escape=True,
     )
-
     st.markdown(
         f'<div class="table-scroll">{table_html}</div>',
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
 
+    if not showing_archive:
+        def change_page(step: int) -> None:
+            st.session_state[page_key] += step
+
+        with st.container(key="events_pagination"):
+            previous, status, next_page = st.columns(
+                [1, 3, 1],
+                vertical_alignment="center",
+            )
+
+            if page > 0:
+                previous.button(
+                    "Later detections",
+                    key="today_events_previous",
+                    on_click=change_page,
+                    args=(-1,),
+                )
+
+            status.markdown(
+                f'<div class="pagination-status">'
+                f'Showing {start + 1:,}–{stop:,} of {total:,} events'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+
+            if page < last_page:
+                with next_page:
+                    with st.container(key="next_button_alignment"):
+                        st.button(
+                            "Earlier detections",
+                            key="today_events_next",
+                            on_click=change_page,
+                            args=(1,),
+                        )
 
 st.title("Harper Adams University Live Bird Detections")
 
