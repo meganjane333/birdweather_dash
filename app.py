@@ -76,157 +76,226 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-        .block-container {
-            max-width: 1450px !important;
-            width: 94% !important;
-            padding-top: 1rem;
-            padding-left: 1rem;
-            padding-right: 1rem;
-            padding-bottom: 4rem;
-            }
+    .block-container {
+        max-width: 1450px !important;
+        width: 94% !important;
+        padding-top: 1rem;
+        padding-left: 1rem;
+        padding-right: 1rem;
+        padding-bottom: 4rem;
+    }
 
-        h1 {margin-bottom: 0.1rem; font-size: 2rem !important;}
-        h2, h3 {font-size: 1.5rem !important;}
-        .subtitle {color: #52645a; font-size: 1.rem; margin-bottom: 1.35rem;}
-        .live-dot {
-            display: inline-block; width: 0.65rem; height: 0.65rem;
-            border-radius: 50%; background: #2e8b57; margin-right: 0.4rem;
-            }
-        [data-testid="stMetric"] {  background: #012169;  border: 1px solid #d5dbd7;  border-radius: 0.8rem;  padding: 0.75rem 1rem;}
-        [data-testid="stMetric"] * {  color: #ffffff !important;}
-        [data-testid="stMetricValue"] {font-size: 2rem !important;}
-        [data-testid="stMetricLabel"] p {font-size: 1.15rem !important;}
+    h1 {margin-bottom: 0.1rem; font-size: 2rem !important;}
+    h2, h3 {font-size: 1.5rem !important;}
+    .subtitle {color: #52645a; font-size: 1rem; margin-bottom: 1.35rem;}
 
-        .species-name {font-size: 2rem; font-weight: 700; line-height: 1.1;}
-        .scientific-name {font-size: 1.25rem; font-style: italic; color: #52645a; margin-bottom: 0.8rem;}
+    .live-dot {
+        display: inline-block;
+        width: 0.65rem;
+        height: 0.65rem;
+        border-radius: 50%;
+        background: #2e8b57;
+        margin-right: 0.4rem;
+    }
 
-        [data-testid="stCaptionContainer"] p {font-size: 1rem !important;}
+    [data-testid="stMetric"] {
+        background: #012169;
+        border: 1px solid #d5dbd7;
+        border-radius: 0.8rem;
+        padding: 0.75rem 1rem;
+    }
 
-        .table-scroll {  border: 1px solid #c8ceca;  border-radius: 0.5rem;}
+    [data-testid="stMetric"] * {color: #ffffff !important;}
+    [data-testid="stMetricValue"] {font-size: 2rem !important;}
+    [data-testid="stMetricLabel"] p {font-size: 1.15rem !important;}
+    [data-testid="stCaptionContainer"] p {font-size: 1rem !important;}
 
-        .event-table {  width: 100%;  border-collapse: collapse;  font-size: 18px;}
+    .species-name {font-size: 2rem; font-weight: 700; line-height: 1.1;}
+    .scientific-name {
+        font-size: 1.25rem;
+        font-style: italic;
+        color: #52645a;
+        margin-bottom: 0.8rem;
+    }
 
-        .event-table th {  position: sticky;  top: 0;  z-index: 1;  padding: 0.75rem;  text-align: left;  background: #012169;
-            color: #ffffff;  font-size: 18px;  font-weight: 700;  border-bottom: 2px solid #29382f;}
+    .table-scroll {
+        border: 1px solid #c8ceca;
+        border-radius: 0.5rem;
+    }
 
-        .event-table td {  padding: 0.7rem 0.75rem;  background: #ffffff;  color: #1f2933;  font-size: 18px;  border-bottom: 1px solid #dfe4e1;}
+    .event-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 18px;
+    }
 
-        .event-table tr:nth-child(even) td {  background: #eef3fa;}
+    .event-table th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        padding: 0.75rem;
+        text-align: left;
+        background: #012169;
+        color: #ffffff;
+        font-size: 18px;
+        font-weight: 700;
+        border-bottom: 2px solid #29382f;
+    }
 
-        .event-table tr:hover td {background: #dbe6f7;}
+    .event-table td {
+        padding: 0.7rem 0.75rem;
+        background: #ffffff;
+        color: #1f2933;
+        font-size: 18px;
+        border-bottom: 1px solid #dfe4e1;
+    }
 
-        .bird-count {
-            text-align: center;
-            }
+    .event-table tr:nth-child(even) td {background: #eef3fa;}
+    .event-table tr:hover td {background: #dbe6f7;}
+    .event-table td:nth-child(4) {font-style: italic;}
 
-        .bird-count-number {
-            color: #012169;
-            font-size: 2rem;
-            font-weight: 700;
-            line-height: 1;
-            }
+    .bird-count {text-align: center;}
 
-        .bird-count-label {
-            color: #012169;
-            font-size: 1rem;
-            margin-top: 0.25rem;
-            }
+    .bird-count-number {
+        color: #012169;
+        font-size: 2rem;
+        font-weight: 700;
+        line-height: 1;
+    }
 
-            .bird-card-text {
-                line-height: 1.1;
-                }
+    .bird-count-label {
+        color: #012169;
+        font-size: 1rem;
+        margin-top: 0.25rem;
+    }
 
-            .bird-card-name {
-            color: #1f2933;
-            font-size: 1.05rem;
-            font-weight: 700;
-            line-height: 1.1;
-            margin: 0 0 0.15rem 0;
-            }
+    .bird-card-text {line-height: 1.1;}
 
-            .bird-card-scientific {
-            color: #52645a;
-            font-size: 0.95rem;
-            font-style: italic;
-            line-height: 1.1;
-            margin: 0 0 0.25rem 0;
-            }
+    .bird-card-name {
+        color: #1f2933;
+        font-size: 1.05rem;
+        font-weight: 700;
+        line-height: 1.1;
+        margin: 0 0 0.15rem 0;
+    }
 
-            .bird-card-events {
-            color: #012169;
-            font-size: 1.05rem;
-            font-weight: 700;
-            line-height: 1.1;
-            margin: 0;
-            }
+    .bird-card-scientific {
+        color: #52645a;
+        font-size: 0.95rem;
+        font-style: italic;
+        line-height: 1.1;
+        margin: 0 0 0.25rem 0;
+    }
 
-            .event-table td:nth-child(4) {
-                font-style: italic;
-            }
+    .bird-card-events {
+        color: #012169;
+        font-size: 1.05rem;
+        font-weight: 700;
+        line-height: 1.1;
+        margin: 0;
+    }
 
-            .status-heading {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 1rem;
-            font-size: 1.05rem;
-            margin-bottom: 0.5rem;
-            }
+    .status-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        font-size: 1.05rem;
+        margin-bottom: 0.5rem;
+    }
 
-            .last-checked {
-            color: #52645a;
-            white-space: nowrap;
-            }
+    .last-checked {
+        color: #52645a;
+        white-space: nowrap;
+    }
 
-            .pagination-status {
-            text-align: center;
-            }
+    /* Pagination below Today's Detection Events */
+    .st-key-events_pagination {
+        margin-top: 0.5rem;
+    }
 
-            .st-key-events_pagination {
-            margin-top: 0.5rem;
-            }
+    .st-key-events_pagination [data-testid="stHorizontalBlock"] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        align-items: center;
+    }
 
-            .st-key-events_pagination [data-testid="stHorizontalBlock"] {
-            display: grid;
-            grid-template-columns: 1fr auto 1fr;
-            align-items: center;
-            }
+    .st-key-events_pagination [data-testid="stHorizontalBlock"] > * {
+        width: max-content !important;
+        min-width: 0 !important;
+    }
 
-            .st-key-events_pagination [data-testid="stHorizontalBlock"] > :last-child {
-            width: max-content !important;
-            min-width: 0 !important;
-            justify-self: end;
-            }
+    .st-key-events_pagination [data-testid="stHorizontalBlock"] > :first-child {
+        justify-self: start;
+    }
 
-            .st-key-events_pagination .stButton button {
-            background-color: #012169;
-            border-color: #012169;
-            color: #ffffff;
-            }
+    .st-key-events_pagination [data-testid="stHorizontalBlock"] > :nth-child(2) {
+        justify-self: center;
+    }
 
-            .st-key-events_pagination .stButton button:hover:not(:disabled) {
-            background-color: #193a80;
-            border-color: #193a80;
-            color: #ffffff;
-            }
+    .st-key-events_pagination [data-testid="stHorizontalBlock"] > :last-child {
+        justify-self: end;
+    }
 
-            .st-key-events_pagination .stButton button:disabled {
-            opacity: 0.45;
-            }
+    .pagination-status {
+        text-align: center;
+        white-space: nowrap;
+    }
 
-            .st-key-events_pagination .stButton button:focus,
-            .st-key-events_pagination .stButton button:active {
-            color: #ffffff;
-            border-color: #012169;
-            }
+    .st-key-events_pagination .stButton button {
+        background-color: #012169;
+        border-color: #012169;
+        color: #ffffff;
+        white-space: nowrap;
+    }
 
-            .st-key-events_pagination .stButton button:focus-visible {
-            outline: 2px solid #012169;
-            outline-offset: 3px;
-            }
+    .st-key-events_pagination .stButton button p {
+        white-space: nowrap;
+    }
 
-        footer {visibility: hidden;}
-    </style>
+    .st-key-events_pagination .stButton button:hover:not(:disabled) {
+        background-color: #193a80;
+        border-color: #193a80;
+        color: #ffffff;
+    }
+
+    .st-key-events_pagination .stButton button:disabled {
+        opacity: 0.45;
+    }
+
+    .st-key-events_pagination .stButton button:focus,
+    .st-key-events_pagination .stButton button:active {
+        color: #ffffff;
+        border-color: #012169;
+    }
+
+    .st-key-events_pagination .stButton button:focus-visible {
+        outline: 2px solid #012169;
+        outline-offset: 3px;
+    }
+
+    footer {visibility: hidden;}
+
+    /* Let the widgets inside the pagination columns fit their text. */
+.st-key-events_pagination [data-testid="stElementContainer"]:has(button),
+.st-key-events_pagination [data-testid="stElementContainer"]:has(.pagination-status) {
+    width: max-content !important;
+    max-width: none !important;
+}
+
+.st-key-events_pagination button {
+    width: max-content !important;
+    max-width: none !important;
+}
+
+.st-key-events_pagination button,
+.st-key-events_pagination button *,
+.st-key-events_pagination .pagination-status {
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+}
+</style>
     """,
     unsafe_allow_html=True,
 )
