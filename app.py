@@ -186,7 +186,11 @@ st.markdown(
             margin-top: 0.5rem;
             }
 
-            .st-key-next_button_alignment .stButton {
+            .st-key-next_button_alignment [data-testid="stVerticalBlock"] {
+            align-items: flex-end;
+            }
+
+            .st-key-next_button_alignment [data-testid="stButton"] {
             display: flex;
             justify-content: flex-end;
             }
